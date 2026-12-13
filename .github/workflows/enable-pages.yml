@@ -1,0 +1,26 @@
+name: enable-pages
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+jobs:
+  enable:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Enable Pages from main /
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/afriafri/tv-epg/pages || echo "GET pages failed"
+          gh api -X POST repos/afriafri/tv-epg/pages -f "source[branch]=main" -f "source[path]=/" && echo "POST ok" || echo "POST failed"
+          gh api -X PUT repos/afriafri/tv-epg/pages -f "source[branch]=main" -f "source[path]=/" -f build_type=legacy && echo "PUT ok" || echo "PUT failed"
+          gh api repos/afriafri/tv-epg/pages || echo "GET pages failed after"
+      - uses: actions/checkout@v4
+      - name: Remove workflow
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -r -q .github
+          git commit -m "Clean up workflow"
+          git push origin HEAD:main
