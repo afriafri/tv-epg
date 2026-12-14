@@ -1,0 +1,32 @@
+name: assemble
+on:
+  push:
+    paths: ['GO.txt']
+permissions:
+  contents: write
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          cat chunks/part_* | base64 -d > epg.xml.gz
+          gzip -t epg.xml.gz
+          echo "b4aacb59b7fc0ac3d25f0b40ef3f915c12cecc81dd0040cb62972ccd03ff2bf7  epg.xml.gz" | sha256sum -c
+          python3 - << 'PY'
+          import gzip, xml.etree.ElementTree as ET
+          data = gzip.open('epg.xml.gz').read()
+          root = ET.fromstring(data)
+          text = data.decode('utf-8', 'replace')
+          assert root.tag == 'tv'
+          ids = {c.get('id') for c in root.findall('channel')}
+          assert 'Nat.Geo.HD.uk' in ids and 'NatGeoWild.uk' not in ids
+          for s in ['m3.iptv.cab', 'get.php', 'xmltv.php']:
+              assert s not in text, s
+          print('channels', len(ids), 'programmes', len(root.findall('programme')))
+          PY
+          git rm -rq chunks GO.txt .github/workflows/assemble.yml
+          git config user.name "epg-bot"; git config user.email "epg-bot@users.noreply.github.com"
+          git add epg.xml.gz
+          git commit -m "Update epg.xml.gz"
+          git push
