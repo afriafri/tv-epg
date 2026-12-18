@@ -12,7 +12,7 @@ jobs:
       - run: |
           cat chunks/part_* | base64 -d > epg.xml.gz
           gzip -t epg.xml.gz
-          echo "142ca996ffcddfbaa6c71056c43fa8221ec75ae149f1150a385febcce9cb9ae1  epg.xml.gz" | sha256sum -c
+          echo "a1d4dafc3591982c1eca7bc923eaf8516186fbb015edbcd1999b1e95b380ea6e  epg.xml.gz" | sha256sum -c
           python3 - << 'PY'
           import gzip, xml.etree.ElementTree as ET
           data = gzip.open('epg.xml.gz').read()
